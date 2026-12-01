@@ -8,7 +8,41 @@ on:
     branches: [master]
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+
+    outputs:
+      test: ${{ steps.filter.outputs.test }}
+      nestjs: ${{ steps.filter.outputs.nestjs }}
+      build: ${{ steps.filter.outputs.build }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            test:
+              - 'example-application/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.nvmrc'
+              - 'jest.config.*'
+            nestjs:
+              - 'recipes/nestjs/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.nvmrc'
+            build:
+              - 'example-application/**'
+              - 'package.json'
+              - 'package-lock.json'
+
   build:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -28,7 +62,8 @@ jobs:
       - run: npm i
 
   test:
-    needs: build
+    needs: [build,changes]
+    if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -49,7 +84,8 @@ jobs:
       - run: npm test
 
   test-nestjs:
-    needs: build
+    needs: [build,changes]
+    if: needs.changes.outputs.test-nestjs == 'true'
     runs-on: ubuntu-latest
 
     steps:
